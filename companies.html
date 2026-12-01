@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareerConnect — Companies</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header" id="site-header"></header>
+
+<main class="main-content">
+
+  <h1 class="page-title">Company Management <span class="sub">8 companies</span></h1>
+
+  <!-- Company cards grid -->
+  <div id="company-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;margin-bottom:28px;"></div>
+
+  <!-- Full table -->
+  <div class="card">
+    <div class="card-header"><h2>All Companies</h2><span class="cnt">8 total</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Company</th><th>Industry</th><th>Email</th><th>Phone</th><th>Jobs</th><th>Open</th><th>Applications</th><th>Placements</th></tr>
+        </thead>
+        <tbody id="companies-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="data.js"></script>
+<script src="nav.js"></script>
+<script>
+renderNav('companies');
+
+const { companies, jobs, applications, placements, jobMap } = CC;
+
+// Pre-compute stats per company
+function compStats(cid) {
+  const cJobs  = jobs.filter(j => j.companyId === cid);
+  const openJ  = cJobs.filter(j => j.status === 'Open').length;
+  const jobIds = new Set(cJobs.map(j => j.id));
+  const apps   = applications.filter(a => jobIds.has(a.jobId)).length;
+  const placed = placements.filter(p => p.companyId === cid).length;
+  return { total: cJobs.length, open: openJ, apps, placed };
+}
+
+// Company cards
+const cardsEl = document.getElementById('company-cards');
+cardsEl.innerHTML = companies.map(c => {
+  const st = compStats(c.id);
+  return `
+  <div class="card" style="margin-bottom:0">
+    <div style="padding:18px 20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+        <div class="td-bold" style="font-size:1rem">${c.name}</div>
+        ${st.open > 0 ? `<span class="badge b-open">${st.open} Open</span>` : '<span class="badge b-grey">No openings</span>'}
+      </div>
+      <div style="font-size:.8rem;color:var(--grey-400);margin-bottom:10px">${c.industry}</div>
+      <div style="font-size:.82rem;color:var(--grey-600);margin-bottom:12px;line-height:1.5">${c.desc}</div>
+      <div style="display:flex;gap:16px;font-size:.8rem;color:var(--grey-600)">
+        <span>&#128188; ${st.total} jobs</span>
+        <span>&#128196; ${st.apps} applications</span>
+        <span>&#9989; ${st.placed} placed</span>
+      </div>
+      <div style="margin-top:8px;font-size:.78rem;color:var(--grey-400)">${c.email} &middot; ${c.phone}</div>
+    </div>
+  </div>`;
+}).join('');
+
+// Table
+document.getElementById('companies-tbody').innerHTML = companies.map(c => {
+  const st = compStats(c.id);
+  return `<tr>
+    <td>
+      <div class="td-bold">${c.name}</div>
+      <div class="td-muted" style="font-size:.78rem">${c.website}</div>
+    </td>
+    <td>${c.industry}</td>
+    <td class="td-muted" style="font-size:.8rem">${c.email}</td>
+    <td class="td-muted">${c.phone}</td>
+    <td class="td-center">${st.total}</td>
+    <td class="td-center">${st.open > 0 ? `<span class="badge b-open">${st.open}</span>` : '<span class="td-muted">0</span>'}</td>
+    <td class="td-center">${st.apps}</td>
+    <td class="td-center">${st.placed > 0 ? `<span class="badge b-placed">${st.placed}</span>` : '<span class="td-muted">0</span>'}</td>
+  </tr>`;
+}).join('');
+</script>
+</body>
+</html>

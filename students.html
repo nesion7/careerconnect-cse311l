@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareerConnect — Students</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header" id="site-header"></header>
+
+<main class="main-content">
+
+  <h1 class="page-title">Student Management <span class="sub" id="count-label"></span></h1>
+
+  <div class="filter-bar">
+    <input type="text" id="search" placeholder="Search name, ID or email…">
+    <select id="filter-dept">
+      <option value="">All Departments</option>
+    </select>
+    <select id="filter-year">
+      <option value="">All Years</option>
+      <option value="1">Year 1</option>
+      <option value="2">Year 2</option>
+      <option value="3">Year 3</option>
+      <option value="4">Year 4</option>
+    </select>
+    <button class="btn" onclick="applyFilters()">Filter</button>
+    <button class="btn-ghost" onclick="clearFilters()">Clear</button>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Year</th>
+            <th>CGPA</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Applications</th>
+            <th>Status</th>
+            <th>Skills</th>
+          </tr>
+        </thead>
+        <tbody id="students-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="data.js"></script>
+<script src="nav.js"></script>
+<script>
+renderNav('students');
+
+const { students, departments, deptMap, applications, placements } = CC;
+
+// Populate dept dropdown
+const deptSel = document.getElementById('filter-dept');
+departments.forEach(d => {
+  const o = document.createElement('option');
+  o.value = d.id;
+  o.textContent = d.name;
+  deptSel.appendChild(o);
+});
+
+// Pre-compute app count and placement per student
+const appCount = {};
+const placedSet = new Set();
+applications.forEach(a => { appCount[a.studentId] = (appCount[a.studentId] || 0) + 1; });
+placements.forEach(p => placedSet.add(p.studentId));
+
+function renderTable(list) {
+  document.getElementById('count-label').textContent = list.length + ' students';
+  const tbody = document.getElementById('students-tbody');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No students match the current filters.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(s => {
+    const skills = CC.getStudentSkills(s.id);
+    const skillHTML = skills.slice(0,3).map(sk => `<span class="skill-pill">${sk}</span>`).join('') +
+      (skills.length > 3 ? `<span class="skill-pill more">+${skills.length-3}</span>` : '');
+    const apps    = appCount[s.id] || 0;
+    const placed  = placedSet.has(s.id);
+    return `<tr>
+      <td class="td-muted">${s.id}</td>
+      <td class="td-bold">${s.name}</td>
+      <td>${deptMap[s.deptId]}</td>
+      <td class="td-center">Year ${s.year}</td>
+      <td class="td-center <span class="${cgpaClass(s.cgpa)}">${s.cgpa.toFixed(2)}</span>"></td>
+      <td class="td-muted" style="font-size:.8rem">${s.email}</td>
+      <td class="td-muted">${s.phone}</td>
+      <td class="td-center">${apps}</td>
+      <td>${placed ? '<span class="badge b-placed">Placed</span>' : '<span class="td-muted">—</span>'}</td>
+      <td><div class="skill-list">${skillHTML}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+// Fix the CGPA cell — render properly
+function renderTable(list) {
+  document.getElementById('count-label').textContent = list.length + ' students';
+  const tbody = document.getElementById('students-tbody');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No students match the current filters.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(s => {
+    const skills   = CC.getStudentSkills(s.id);
+    const skillHTML = skills.slice(0,3).map(sk => `<span class="skill-pill">${sk}</span>`).join('') +
+      (skills.length > 3 ? `<span class="skill-pill more">+${skills.length-3}</span>` : '');
+    const apps   = appCount[s.id] || 0;
+    const placed = placedSet.has(s.id);
+    return `<tr>
+      <td class="td-muted">${s.id}</td>
+      <td class="td-bold">${s.name}</td>
+      <td>${deptMap[s.deptId]}</td>
+      <td class="td-center">Year ${s.year}</td>
+      <td class="td-center"><span class="${cgpaClass(s.cgpa)}">${s.cgpa.toFixed(2)}</span></td>
+      <td class="td-muted" style="font-size:.8rem">${s.email}</td>
+      <td class="td-muted">${s.phone}</td>
+      <td class="td-center">${apps}</td>
+      <td>${placed ? '<span class="badge b-placed">Placed</span>' : '<span class="td-muted">—</span>'}</td>
+      <td><div class="skill-list">${skillHTML}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+function applyFilters() {
+  const q    = document.getElementById('search').value.toLowerCase();
+  const dept = document.getElementById('filter-dept').value;
+  const year = document.getElementById('filter-year').value;
+
+  const filtered = students.filter(s => {
+    const matchQ    = !q    || s.name.toLowerCase().includes(q) || String(s.id).includes(q) || s.email.toLowerCase().includes(q);
+    const matchDept = !dept || s.deptId == dept;
+    const matchYear = !year || s.year == year;
+    return matchQ && matchDept && matchYear;
+  });
+  renderTable(filtered);
+}
+
+function clearFilters() {
+  document.getElementById('search').value = '';
+  document.getElementById('filter-dept').value = '';
+  document.getElementById('filter-year').value = '';
+  renderTable(students);
+}
+
+// Live search
+document.getElementById('search').addEventListener('input', applyFilters);
+document.getElementById('filter-dept').addEventListener('change', applyFilters);
+document.getElementById('filter-year').addEventListener('change', applyFilters);
+
+renderTable(students);
+</script>
+</body>
+</html>
